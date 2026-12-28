@@ -24,18 +24,19 @@ RewriteRule ^([^/.]+)$ $1.html [L]
 
 DirectoryIndex index.html
 
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType image/jpeg "access plus 7 days"
-  ExpiresByType image/png "access plus 7 days"
-  ExpiresByType image/webp "access plus 7 days"
-  ExpiresByType text/css "access plus 7 days"
-  ExpiresByType application/javascript "access plus 7 days"
-</IfModule>
 
 # Keep preview and test addresses out of search results
 SetEnvIfNoCase Host "\.hostingersite\.com$" COTHREN_STAGING
 SetEnvIfNoCase Host "\.eaglewebcreation\.com$" COTHREN_STAGING
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow" env=COTHREN_STAGING
+</IfModule>
+
+# Always show the newest version: browsers check with the server on every visit
+<IfModule mod_headers.c>
+  Header unset Expires
+  Header set Cache-Control "no-cache"
+  <FilesMatch "\.woff2$">
+    Header set Cache-Control "public, max-age=31536000"
+  </FilesMatch>
 </IfModule>
