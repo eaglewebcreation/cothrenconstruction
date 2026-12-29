@@ -218,7 +218,9 @@
 
   // Both forms email the business through FormSubmit. FormSubmit sometimes delivers the email
   // but answers the page slowly, so after WAIT_MS the visitor gets a thank-you with the phone
-  // number as a backup and the slow request is cancelled (a hung request can be resent twice).
+  // number as a backup. The send itself is never cancelled, because a cancelled one may never
+  // arrive, and keepalive lets it finish if they leave the page. If it's turned down after the
+  // thank-you, the note changes to say so.
   // FormSubmit's ajax endpoint ignores _honey, so the spam trap is checked here.
   var ENDPOINT = "https://formsubmit.co/ajax/cothrenplumbing@gmail.com";
   var WAIT_MS = 12000;
@@ -234,7 +236,7 @@
       var btn = $("button[type=submit]", form), trap = form.elements["_honey"];
       if (trap && trap.value) { form.reset(); note.innerHTML = okText; note.hidden = false; return; }
       var data = new FormData(form); data.delete("_honey");
-      var ctrl = window.AbortController ? new AbortController() : null, settled = false;
+      var settled = false, slow = false;
       sending = true; btn.disabled = true;
       var label = btn.innerHTML; btn.innerHTML = "Sending…";
       function finish(html, sent) {
@@ -245,10 +247,10 @@
         if (alertBox) alertBox.hidden = true;
         note.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
       }
-      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); finish(slowText, true); }, WAIT_MS);
-      fetch(ENDPOINT, { method: "POST", body: data, headers: { Accept: "application/json" }, signal: ctrl ? ctrl.signal : undefined })
+      var timer = setTimeout(function () { slow = true; finish(slowText, true); }, WAIT_MS);
+      fetch(ENDPOINT, { method: "POST", body: data, headers: { Accept: "application/json" }, keepalive: true })
         .then(function (r) { if (!r.ok) throw new Error(); finish(okText, true); })
-        .catch(function () { finish(failText, false); });
+        .catch(function () { if (slow) note.innerHTML = failText; else finish(failText, false); });
     });
   }
   wire("project-form",
